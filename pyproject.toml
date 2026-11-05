@@ -1,19 +1,19 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "cnsyn"
-version = "2.0.0"
+version = "2.0.1"
 description = "Query tools for Chinese Synonyms (lexical recall)"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "ShangFR", email = "shangfr@foxmail.com" }]
 keywords = ["NLP", "Chinese", "synonyms", "simwords", "lexical"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Topic :: Text Processing :: Linguistic",
 ]
@@ -31,7 +31,7 @@ Homepage = "https://github.com/shangfr/Chinese-Synonyms"
 cnsyn = "cnsyn.__main__:main"
 
 [tool.setuptools]
-packages = ["cnsyn"]
+packages = ["cnsyn", "cnsyn.chinese_dictionary"]
 
 [tool.setuptools.package-data]
 cnsyn = ["chinese_dictionary/*.txt"]

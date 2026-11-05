@@ -15,5 +15,5 @@
 """
 from ._search import add_synonyms, load_user_dict, search
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 __all__ = ("search", "add_synonyms", "load_user_dict", "__version__")
