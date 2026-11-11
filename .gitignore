@@ -133,3 +133,6 @@ research/using_emb/query/words_tree.m
 cnsyn/query/words_tree.m
 research/using_emb/query/words_tree_mini.m
 cnsyn/query/words_tree_mini.m
+
+# CCD work files (downloaded samples, not distributed)
+.ccd-work/
