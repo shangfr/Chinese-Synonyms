@@ -4,7 +4,9 @@ import warnings
 import pytest
 
 import cnsyn
-from cnsyn._index import get_index
+from cnsyn import _search
+from cnsyn.__main__ import main
+from cnsyn._index import LexicalIndex, SynGroup, get_index
 
 
 def test_public_api():
@@ -159,3 +161,54 @@ def test_load_user_dict(tmp_path):
     n = cnsyn.load_user_dict(str(f))
     assert n == 1  # 单元素行被跳过
     assert "独特词二" in cnsyn.search("独特词一", origin="user")
+
+
+@pytest.mark.parametrize("operation", ["add", "load", "load_error"])
+def test_pinyin_lookup_sees_new_user_words(monkeypatch, tmp_path, operation):
+    pytest.importorskip("pypinyin")
+    index = LexicalIndex([SynGroup("wiki", ("高兴", "开心"))])
+    monkeypatch.setattr(_search, "get_index", lambda: index)
+    monkeypatch.setattr(_search, "_pinyin_map", None)
+    cnsyn.search.cache_clear()
+    try:
+        assert cnsyn.search("gaoxing", pinyin=True) == ["开心"]
+        with pytest.warns(UserWarning):
+            assert cnsyn.search("dutecijia", pinyin=True, origin="user") == []
+
+        if operation == "add":
+            cnsyn.add_synonyms(["独特词甲", "独特词乙"])
+        else:
+            dictionary = tmp_path / "user_dict.txt"
+            first_group = "独特词甲 独特词乙\n".encode("utf-8")
+            if operation == "load_error":
+                # 让读取器在后续缓冲区才遇到无效字节，第一组已成功加载。
+                dictionary.write_bytes(first_group + b" " * 20_000 + b"\xff")
+                with pytest.raises(UnicodeDecodeError):
+                    cnsyn.load_user_dict(str(dictionary))
+            else:
+                dictionary.write_bytes(first_group)
+                assert cnsyn.load_user_dict(str(dictionary)) == 1
+
+        assert cnsyn.search("dutecijia", pinyin=True, origin="user") == ["独特词乙"]
+    finally:
+        cnsyn.search.cache_clear()
+
+
+def test_cli_reports_invalid_synonym_group(capsys):
+    assert main(["--add", "垃圾 垃圾"]) == 2
+    output = capsys.readouterr()
+    assert not output.out
+    assert output.err.startswith("error: 同义词组至少需要 2 个不同的词")
+
+
+@pytest.mark.parametrize("exists", [False, True])
+def test_cli_reports_unreadable_user_dict(tmp_path, capsys, exists):
+    dictionary = tmp_path / "user_dict.txt"
+    if exists:
+        dictionary.write_bytes(b"\xff")
+
+    assert main(["--load", str(dictionary)]) == 2
+    output = capsys.readouterr()
+    assert not output.out
+    assert output.err.startswith("error: ")
+    assert "Traceback" not in output.err

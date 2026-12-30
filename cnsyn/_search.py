@@ -237,6 +237,12 @@ def search(
     return []
 
 
+def _invalidate_search_caches() -> None:
+    global _pinyin_map
+    _pinyin_map = None
+    search.cache_clear()
+
+
 def add_synonyms(words: list[str]) -> None:
     """运行时添加一个同义词组（内存态，重启进程后丢失；origin='user'）。
 
@@ -256,7 +262,7 @@ def add_synonyms(words: list[str]) -> None:
     if len(cleaned) < 2:
         raise ValueError(f"同义词组至少需要 2 个不同的词，收到 {words!r}")
     get_index().add_group(SynGroup("user", cleaned))
-    search.cache_clear()
+    _invalidate_search_caches()
 
 
 def load_user_dict(path: str) -> int:
@@ -267,12 +273,14 @@ def load_user_dict(path: str) -> int:
     """
     index = get_index()
     count = 0
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            words = tuple(dict.fromkeys(normalize(w) for w in line.split()))
-            if len(words) >= 2:
-                index.add_group(SynGroup("user", words))
-                count += 1
-    if count:
-        search.cache_clear()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                words = tuple(dict.fromkeys(normalize(w) for w in line.split()))
+                if len(words) >= 2:
+                    index.add_group(SynGroup("user", words))
+                    count += 1
+    finally:
+        if count:
+            _invalidate_search_caches()
     return count
