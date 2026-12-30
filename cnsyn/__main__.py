@@ -30,12 +30,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="以 JSON 输出")
     args = parser.parse_args(argv)
 
-    if args.add is not None:
-        add_synonyms(args.add.split())
-        print(f"已添加同义词组：{args.add}", file=sys.stderr)
-    if args.load is not None:
-        n = load_user_dict(args.load)
-        print(f"已加载 {n} 个自定义同义词组：{args.load}", file=sys.stderr)
+    try:
+        if args.add is not None:
+            add_synonyms(args.add.split())
+            print(f"已添加同义词组：{args.add}", file=sys.stderr)
+        if args.load is not None:
+            n = load_user_dict(args.load)
+            print(f"已加载 {n} 个自定义同义词组：{args.load}", file=sys.stderr)
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if args.word is None:
         if args.add is None and args.load is None:
             parser.print_help()
